@@ -31,6 +31,9 @@ public class PaymentService {
     @Autowired
     private BookingServiceClient bookingServiceClient;
 
+    @Autowired
+    private com.cabbooking.paymentservice.service.PaymentEventProducer paymentEventProducer;
+
     public Order createOrder(Long rideId, Long userId, Double amount) throws RazorpayException {
         RazorpayClient razorpay = new RazorpayClient(apiKey, apiSecret);
 
@@ -48,6 +51,14 @@ public class PaymentService {
         payment.setRazorpayOrderId(order.get("id"));
         payment.setStatus(Payment.PaymentStatus.CREATED);
         paymentRepository.save(payment);
+
+        // KAFKA: Payment Created Event
+        paymentEventProducer.sendPaymentEvent(
+            "payment.created",
+            "Payment order created for ride #" + rideId,
+            rideId,
+            payment
+        );
 
         return order;
     }
@@ -70,6 +81,16 @@ public class PaymentService {
                 return false;
             }
         } catch (Exception e) {
+            // KAFKA: Payment Failed Event (on exception)
+            Optional<Payment> paymentOpt = paymentRepository.findByRazorpayOrderId(orderId);
+            paymentOpt.ifPresent(payment -> {
+                paymentEventProducer.sendPaymentEvent(
+                    "payment.failed",
+                    "Payment verification failed for ride #" + payment.getRideId(),
+                    payment.getRideId(),
+                    payment
+                );
+            });
             return false;
         }
     }
@@ -85,6 +106,14 @@ public class PaymentService {
             paymentRepository.save(payment);
 
             if (status == Payment.PaymentStatus.SUCCESS) {
+                // KAFKA: Payment Success Event
+                paymentEventProducer.sendPaymentEvent(
+                    "payment.success",
+                    "Payment successful for ride #" + payment.getRideId(),
+                    payment.getRideId(),
+                    payment
+                );
+
                 // Update ride status in Booking Service
                 try {
                     bookingServiceClient.updateBookingStatus(payment.getRideId(), "PAID");
@@ -92,6 +121,14 @@ public class PaymentService {
                     // Log error but payment is already successful
                     System.err.println("Failed to update booking status for ride " + payment.getRideId());
                 }
+            } else if (status == Payment.PaymentStatus.FAILED) {
+                // KAFKA: Payment Failed Event
+                paymentEventProducer.sendPaymentEvent(
+                    "payment.failed",
+                    "Payment failed for ride #" + payment.getRideId(),
+                    payment.getRideId(),
+                    payment
+                );
             }
         }
     }
