@@ -31,6 +31,9 @@ public class PaymentService {
     @Autowired
     private BookingServiceClient bookingServiceClient;
 
+    @Autowired
+    private com.cabbooking.paymentservice.service.PaymentEventProducer paymentEventProducer;
+
     public Order createOrder(Long rideId, Long userId, Double amount) throws RazorpayException {
         RazorpayClient razorpay = new RazorpayClient(apiKey, apiSecret);
 
@@ -85,6 +88,9 @@ public class PaymentService {
             paymentRepository.save(payment);
 
             if (status == Payment.PaymentStatus.SUCCESS) {
+                // KAFKA: Payment Completed Event
+                paymentEventProducer.sendPaymentEvent("PAYMENT_COMPLETED", payment);
+
                 // Update ride status in Booking Service
                 try {
                     bookingServiceClient.updateBookingStatus(payment.getRideId(), "PAID");

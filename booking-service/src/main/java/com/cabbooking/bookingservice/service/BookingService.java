@@ -82,6 +82,8 @@ public class BookingService {
     
     @Autowired
     private RideDispatchService rideDispatchService;
+    @Autowired
+    private RideEventProducer rideEventProducer;
 
     public Booking createBooking(BookingRequest request) {
         // Geocode addresses to get coordinates
@@ -125,6 +127,9 @@ public class BookingService {
         // Start the sequential dispatch process
         rideDispatchService.startDispatch(savedBooking);
 
+        // KAFKA: Ride Created Event
+        rideEventProducer.sendRideEvent("RIDE_CREATED", savedBooking);
+
         return savedBooking;
     }
     
@@ -156,7 +161,10 @@ public class BookingService {
         
         // Stop the dispatch loop as a driver has accepted
         rideDispatchService.processDriverAcceptance(updatedBooking.getId(), cabId);
-        
+
+        // KAFKA: Driver Accepted Event
+        rideEventProducer.sendRideEvent("DRIVER_ACCEPTED", updatedBooking);
+
         // Notify cab-service about assignment
         RideRequestDTO rideReq = new RideRequestDTO(
             updatedBooking.getId(),
@@ -217,6 +225,9 @@ public class BookingService {
             booking.setDropTime(LocalDateTime.now());
             // stop the dispatch loop
             rideDispatchService.processDriverAcceptance(id, booking.getCabId());
+            
+            // KAFKA: Ride Completed Event
+            rideEventProducer.sendRideEvent("RIDE_COMPLETED", booking);
         } else if (status == Booking.BookingStatus.CANCELLED) {
             rideDispatchService.processDriverAcceptance(id, null);
         }

@@ -20,6 +20,7 @@ import BookingFlow from './components/CabBooking/BookingFlow';
 import UserRideTracking from './components/CabBooking/UserRideTracking';
 import DriverDashboardSimple from './components/CabDriver/DriverDashboardSimple';
 import QuickAccess from './components/QuickAccess/QuickAccess';
+import NotificationToast from './components/Notifications/NotificationToast';
 
 function App() {
   const [userRole, setUserRole] = useState(null); // 'passenger' or 'driver'
@@ -189,6 +190,7 @@ function App() {
       <main className="main-content">
         {renderCurrentPage()}
       </main>
+      <NotificationToast />
     </div>
   );
 }
