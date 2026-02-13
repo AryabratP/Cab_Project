@@ -18,7 +18,7 @@ export function useCabAssignmentAndTracking(userId) {
     });
     client.onConnect = () => {
       client.subscribe(`/queue/user-${userId}`, (msg) => {
-         console.log("User received cab assignment:", msg.body); 
+        console.log("User received cab assignment:", msg.body);
         const cabData = JSON.parse(msg.body);
         setAssignedCab(cabData);
         setBookingStatus("assigned");
@@ -37,14 +37,18 @@ export function useCabAssignmentAndTracking(userId) {
     }
     pollIntervalRef.current = setInterval(() => {
       fetch(`http://localhost:8076/api/cabs/${assignedCab.id}`)
-        .then((res) => res.json())
+        .then((res) => {
+          if (res.ok) return res.json();
+          throw new Error('Failed to fetch cab location');
+        })
         .then((cab) => {
           if (cab?.currentLocation)
             setDriverLoc({
               lat: cab.currentLocation.latitude,
               lng: cab.currentLocation.longitude,
             });
-        });
+        })
+        .catch(err => console.error("Error polling driver location:", err));
     }, 3000);
     return () => {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);

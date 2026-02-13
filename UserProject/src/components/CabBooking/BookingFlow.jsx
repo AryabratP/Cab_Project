@@ -3,6 +3,7 @@ import { useRideWebSocket } from "../../hooks/useRideWebSocket";
 import "./BookingFlow.css";
 import MultiStepDestinationInput from "./MultiStepDestinationInput";
 import CabTypeSelection from "./CabTypeSelection";
+import api from "../../services/api";
 
 const BookingFlow = ({
   user,
@@ -62,10 +63,10 @@ const BookingFlow = ({
       if (!selectedLocations) return;
       const { lat, lng } = selectedLocations.pickup;
 
-      const response = await fetch(`http://localhost:8076/api/cabs/nearby?latitude=${lat}&longitude=${lng}&radiusKm=100`);
-      if (!response.ok) throw new Error("Failed to fetch drivers");
+      const response = await api.get(`http://localhost:8076/api/cabs/nearby?latitude=${lat}&longitude=${lng}&radiusKm=100`);
+      // if (!response.ok) throw new Error("Failed to fetch drivers"); // axios throws on error status
 
-      const nearbyCabs = await response.json();
+      const nearbyCabs = response.data;
       console.log("📍 Nearby Cabs from Backend:", nearbyCabs);
 
       const typeMapping = {
@@ -135,22 +136,19 @@ const BookingFlow = ({
 
       console.log("Booking Request:", bookingRequest);
 
-      const response = await fetch("http://localhost:8077/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: user?.id,
-          cabId: bookingRequest.cabId,
-          pickupLocation: `${bookingRequest.pickupLat},${bookingRequest.pickupLng}`,
-          dropLocation: `${bookingRequest.dropLat},${bookingRequest.dropLng}`,
-          pickupAddress: bookingRequest.pickupLocation,
-          dropAddress: bookingRequest.dropLocation
-        })
+      // Using api.post for authenticated request
+      const response = await api.post("http://localhost:8077/api/bookings", {
+        userId: user?.id,
+        cabId: bookingRequest.cabId,
+        pickupLocation: `${bookingRequest.pickupLat},${bookingRequest.pickupLng}`,
+        dropLocation: `${bookingRequest.dropLat},${bookingRequest.dropLng}`,
+        pickupAddress: bookingRequest.pickupLocation,
+        dropAddress: bookingRequest.dropLocation
       });
 
-      if (!response.ok) throw new Error("Booking creation failed");
+      // if (!response.ok) throw new Error("Booking creation failed"); // axios handles this
 
-      const booking = await response.json();
+      const booking = response.data;
       console.log("✅ Backend Booking Created:", booking);
 
       // Store in local storage for persistence

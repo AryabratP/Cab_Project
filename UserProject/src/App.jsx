@@ -40,9 +40,9 @@ function App() {
     if (savedRole) {
       setUserRole(savedRole);
     } else {
-      // Set default role to 'passenger' to show QuickAccess on first load
-      setUserRole('passenger');
-      localStorage.setItem('userRole', 'passenger');
+      // default to null to show RoleSelection
+      // setUserRole('passenger');
+      // localStorage.setItem('userRole', 'passenger');
     }
 
     // Check if user is logged in on app load
@@ -83,6 +83,7 @@ function App() {
     setUser(null);
     setUserRole(null);
     localStorage.removeItem('userRole');
+    localStorage.removeItem('user'); // Ensure user data is cleared
     setCurrentPage('home');
     setSelectedBooking(null);
   };
@@ -108,6 +109,9 @@ function App() {
   const renderCurrentPage = () => {
     switch (currentPage) {
       case 'home':
+        if (userRole === 'driver') {
+          return <DriverDashboardSimple cab={cab} onLogout={handleCabLogout} />;
+        }
         return <Home user={user} onPageChange={handlePageChange} />;
       case 'quick-access':
         return <QuickAccess onPageChange={handlePageChange} />;

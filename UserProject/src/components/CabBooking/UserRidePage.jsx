@@ -3,6 +3,7 @@ import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import MapWithCabs from "./MapWithCabs";
 import RideRequestForm from "./RideRequestForm";
+import api from "../../services/api";
 
 export default function UserRidePage({ user, pickupLocation, dropLocation, setCurrentPage, setSelectedBooking }) {
   const [assignedCab, setAssignedCab] = useState(null);
@@ -51,9 +52,9 @@ export default function UserRidePage({ user, pickupLocation, dropLocation, setCu
     if (assignedCab?.bookingId) {
       statusPollRef.current = setInterval(async () => {
         try {
-          const res = await fetch(`http://localhost:8077/api/bookings/${assignedCab.bookingId}`);
-          if (res.ok) {
-            const booking = await res.json();
+          const res = await api.get(`http://localhost:8077/api/bookings/${assignedCab.bookingId}`);
+          if (res.status === 200) {
+            const booking = res.data;
             if (booking.status === 'COMPLETED') {
               console.log("🏁 Ride completed detected in UserRidePage! Moving to payment.");
               clearInterval(statusPollRef.current);
@@ -117,8 +118,8 @@ export default function UserRidePage({ user, pickupLocation, dropLocation, setCu
       return;
     }
     pollIntervalRef.current = setInterval(() => {
-      fetch(`http://localhost:8076/api/cabs/${assignedCab.cabId}`)
-        .then((res) => res.json())
+      api.get(`http://localhost:8076/api/cabs/${assignedCab.cabId}`)
+        .then((res) => res.data)
         .then((cab) => {
           if (cab?.currentLocation)
             setDriverLoc({
@@ -135,8 +136,8 @@ export default function UserRidePage({ user, pickupLocation, dropLocation, setCu
   // 3. Fetch fare after assignment
   useEffect(() => {
     if (bookingStatus === "assigned" && assignedCab?.bookingId) {
-      fetch(`http://localhost:8077/api/bookings/${assignedCab.bookingId}`)
-        .then(res => res.json())
+      api.get(`http://localhost:8077/api/bookings/${assignedCab.bookingId}`)
+        .then(res => res.data)
         .then(data => setFare(data.fare));
     }
   }, [bookingStatus, assignedCab]);
@@ -163,24 +164,18 @@ export default function UserRidePage({ user, pickupLocation, dropLocation, setCu
         handler: function (response) {
           alert("Payment successful! Payment ID: " + response.razorpay_payment_id);
           // update backend status to COMPLETED:
-          fetch("http://localhost:8077/api/payments", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              bookingId: assignedCab.bookingId,
-              userId: user.id,
-              amount: fare,
-              paymentId: response.razorpay_payment_id,
-              paymentStatus: "SUCCESS"
-            })
+          api.post("http://localhost:8077/api/payments", {
+            bookingId: assignedCab.bookingId,
+            userId: user.id,
+            amount: fare,
+            paymentId: response.razorpay_payment_id,
+            paymentStatus: "SUCCESS"
           });
           console.log("Booling id to update is:", assignedCab.bookingId);
-          fetch(`http://localhost:8077/api/bookings/${assignedCab.bookingId}/status?status=COMPLETED`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" }
-          }).then(() => {
-            setBookingStatus("completed");
-          });
+          api.put(`http://localhost:8077/api/bookings/${assignedCab.bookingId}/status?status=COMPLETED`)
+            .then(() => {
+              setBookingStatus("completed");
+            });
         },
         prefill: {
           email: user.email || "",
@@ -257,8 +252,8 @@ export default function UserRidePage({ user, pickupLocation, dropLocation, setCu
           <button
             onClick={async () => {
               if (assignedCab?.bookingId) {
-                const res = await fetch(`http://localhost:8077/api/bookings/${assignedCab.bookingId}`);
-                const b = await res.json();
+                const res = await api.get(`http://localhost:8077/api/bookings/${assignedCab.bookingId}`);
+                const b = res.data;
                 if (b.status === 'COMPLETED' && setSelectedBooking && setCurrentPage) {
                   setSelectedBooking(b);
                   setCurrentPage('payment');

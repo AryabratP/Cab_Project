@@ -15,10 +15,16 @@ com\cabbooking\bookingservice\config\WebSocketConfig.class
 com\cabbooking\bookingservice\dto\RideRequestDTO.class
 com\cabbooking\bookingservice\model\Location.class
 com\cabbooking\bookingservice\repository\BookingRepository.class
+com\cabbooking\bookingservice\config\KafkaConfig.class
+com\cabbooking\bookingservice\controller\GeocodingController.class
+com\cabbooking\bookingservice\service\BookingEventProducer.class
 com\cabbooking\bookingservice\controller\RideRequestWebSocketController.class
 com\cabbooking\bookingservice\model\Booking.class
 com\cabbooking\bookingservice\controller\BookingController.class
 com\cabbooking\bookingservice\dto\AssignedCabInfo.class
+com\cabbooking\bookingservice\service\RideDispatchService.class
+com\cabbooking\bookingservice\service\PaymentEventConsumer.class
 com\cabbooking\bookingservice\controller\LocationController.class
+com\cabbooking\bookingservice\controller\GeocodingController$1.class
 com\cabbooking\bookingservice\dto\DriverConfirmationDTO.class
 com\cabbooking\bookingservice\BookingServiceApplication.class

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './UserAuth.css';
+import api from '../../services/api';
 
 const Login = ({ onLogin, onSwitchToRegister }) => {
   const [formData, setFormData] = useState({
@@ -19,21 +20,22 @@ const Login = ({ onLogin, onSwitchToRegister }) => {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:8075/api/users/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
+      // Use the api instance which points to localhost:8075/api/users (need to append /users/login)
+      const response = await api.post('http://localhost:8075/api/users/login', formData);
 
-      if (response.ok) {
-        const user = await response.json();
-        localStorage.setItem('user', JSON.stringify(user));
-        onLogin(user);
-      } else {
-        setError('Invalid email or password');
+      if (response.status === 200) {
+        const user = response.data;
+        // Ensure we store the token. The backend sends it as 'token' in the JSON body.
+        if (user.token) {
+          localStorage.setItem('user', JSON.stringify(user));
+          onLogin(user);
+        } else {
+          setError('Login successful but no token received.');
+        }
       }
     } catch (err) {
-      setError('Login failed. Please try again.');
+      console.error("Login error:", err);
+      setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }

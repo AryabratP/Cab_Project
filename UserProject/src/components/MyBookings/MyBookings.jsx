@@ -198,7 +198,7 @@
 //                         </span>
 //                       </div>
 //                   </div>
-                  
+
 //                   <div className="detail-row">
 //                     <div className="detail-group">
 //                       <label>Cab Type:</label>
@@ -323,8 +323,8 @@ const MyBookings = ({ user }) => {
   const safeLoc = loc =>
     loc
       ? (loc.address
-          ? loc.address
-          : `${(loc.latitude != null ? loc.latitude : "--")}, ${(loc.longitude != null ? loc.longitude : "--")}`)
+        ? loc.address
+        : `${(loc.latitude != null ? loc.latitude : "--")}, ${(loc.longitude != null ? loc.longitude : "--")}`)
       : "--";
   // Booking time renderer
   const formatDateTime = dt => dt && new Date(dt).getFullYear() > 1980

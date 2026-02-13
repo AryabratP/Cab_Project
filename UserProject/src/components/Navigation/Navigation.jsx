@@ -62,6 +62,10 @@ const Navigation = ({
               <div className="auth-widget">
                 <NavItem page="login" icon="🔐" label="Sign In" />
                 <NavItem page="register" icon="✨" label="Sign Up" />
+                <button className="nav-item" onClick={handleLogout} style={{ marginTop: 'auto', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                  <span className="nav-icon">🔄</span>
+                  <span className="nav-label">Switch Role</span>
+                </button>
               </div>
             )}
           </div>

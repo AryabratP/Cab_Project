@@ -153,7 +153,10 @@ const MapWithCabs = ({
   useEffect(() => {
     if (userLocation) {
       fetch(`http://localhost:8076/api/cabs/nearby?latitude=${userLocation.lat}&longitude=${userLocation.lng}&radiusKm=3`)
-        .then(res => res.json())
+        .then(res => {
+          if (res.ok) return res.json();
+          throw new Error("Failed to fetch cabs");
+        })
         .then(setCabs)
         .catch(() => setCabs([]));
     }
