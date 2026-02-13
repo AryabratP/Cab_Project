@@ -83,7 +83,7 @@ public class BookingService {
     @Autowired
     private RideDispatchService rideDispatchService;
     @Autowired
-    private RideEventProducer rideEventProducer;
+    private BookingEventProducer bookingEventProducer;
 
     public Booking createBooking(BookingRequest request) {
         // Geocode addresses to get coordinates
@@ -127,8 +127,13 @@ public class BookingService {
         // Start the sequential dispatch process
         rideDispatchService.startDispatch(savedBooking);
 
-        // KAFKA: Ride Created Event
-        rideEventProducer.sendRideEvent("RIDE_CREATED", savedBooking);
+        // KAFKA: Booking Created Event
+        bookingEventProducer.sendBookingEvent(
+            "booking.created",
+            "New booking created for user #" + savedBooking.getUserId(),
+            savedBooking.getId(),
+            savedBooking
+        );
 
         return savedBooking;
     }
@@ -162,8 +167,13 @@ public class BookingService {
         // Stop the dispatch loop as a driver has accepted
         rideDispatchService.processDriverAcceptance(updatedBooking.getId(), cabId);
 
-        // KAFKA: Driver Accepted Event
-        rideEventProducer.sendRideEvent("DRIVER_ACCEPTED", updatedBooking);
+        // KAFKA: Booking Accepted Event
+        bookingEventProducer.sendBookingEvent(
+            "booking.accepted",
+            "Driver #" + cabId + " accepted booking #" + updatedBooking.getId(),
+            updatedBooking.getId(),
+            updatedBooking
+        );
 
         // Notify cab-service about assignment
         RideRequestDTO rideReq = new RideRequestDTO(
@@ -227,9 +237,22 @@ public class BookingService {
             rideDispatchService.processDriverAcceptance(id, booking.getCabId());
             
             // KAFKA: Ride Completed Event
-            rideEventProducer.sendRideEvent("RIDE_COMPLETED", booking);
+            bookingEventProducer.sendBookingEvent(
+                "ride.completed",
+                "Ride #" + id + " completed successfully",
+                id,
+                booking
+            );
         } else if (status == Booking.BookingStatus.CANCELLED) {
             rideDispatchService.processDriverAcceptance(id, null);
+            
+            // KAFKA: Booking Cancelled Event
+            bookingEventProducer.sendBookingEvent(
+                "booking.cancelled",
+                "Booking #" + id + " has been cancelled",
+                id,
+                booking
+            );
         }
         
         return bookingRepository.save(booking);

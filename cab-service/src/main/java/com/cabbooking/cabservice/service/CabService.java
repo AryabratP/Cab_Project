@@ -23,6 +23,9 @@ public class CabService {
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
     
+    @Autowired
+    private CabEventProducer cabEventProducer;
+    
     public List<Cab> getAllCabs() {
         return cabRepository.findAll();
     }
@@ -73,7 +76,17 @@ public class CabService {
         Cab cab = cabRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cab not found"));
         cab.setStatus(status);
-        return cabRepository.save(cab);
+        Cab updatedCab = cabRepository.save(cab);
+        
+        // KAFKA: Cab Status Updated Event
+        cabEventProducer.sendCabEvent(
+            "cab.status.updated",
+            "Cab #" + id + " status changed to " + status,
+            id,
+            updatedCab
+        );
+        
+        return updatedCab;
     }
     
     public void deleteCab(Long id) {
@@ -94,6 +107,14 @@ public class CabService {
         location.setLongitude(longitude);
         cab.setCurrentLocation(location);
         cabRepository.save(cab);
+        
+        // KAFKA: Driver Location Updated Event
+        cabEventProducer.sendCabEvent(
+            "driver.location.updated",
+            "Driver #" + cabId + " location updated to (" + latitude + ", " + longitude + ")",
+            cabId,
+            cab
+        );
     }
     
     public List<Cab> findAvailableCabsNear(double lat, double lng, double radiusKm) {

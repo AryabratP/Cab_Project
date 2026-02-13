@@ -14,17 +14,19 @@ public class PaymentEventProducer {
     @Autowired
     private KafkaTemplate<String, Object> kafkaTemplate;
 
-    public void sendPaymentEvent(String eventType, Object data) {
-        Map<String, Object> message = new HashMap<>();
-        message.put("eventType", eventType);
-        message.put("data", data);
-        message.put("timestamp", System.currentTimeMillis());
+    public void sendPaymentEvent(String eventType, String message, Long entityId, Object data) {
+        Map<String, Object> event = new HashMap<>();
+        event.put("eventType", eventType);
+        event.put("message", message);
+        event.put("timestamp", System.currentTimeMillis());
+        event.put("entityId", entityId);
+        event.put("data", data);
 
         try {
-            kafkaTemplate.send(KafkaConfig.PAYMENT_TOPIC, eventType, message);
-            System.out.println("KAFKA_SUCCESS: Produced [" + eventType + "] event");
+            kafkaTemplate.send(KafkaConfig.PAYMENT_TOPIC, eventType, event);
+            System.out.println("✅ KAFKA: Produced [" + eventType + "] - " + message);
         } catch (Exception e) {
-            System.err.println("KAFKA_ERROR: Failed to produce [" + eventType + "]: " + e.getMessage());
+            System.err.println("❌ KAFKA ERROR: Failed to produce [" + eventType + "]: " + e.getMessage());
         }
     }
 }

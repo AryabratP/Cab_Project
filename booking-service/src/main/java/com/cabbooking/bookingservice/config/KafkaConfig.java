@@ -8,11 +8,13 @@ import org.springframework.kafka.config.TopicBuilder;
 @Configuration
 public class KafkaConfig {
 
-    public static final String RIDE_TOPIC = "ride-events";
+    // Topic names
+    public static final String BOOKING_TOPIC = "booking-events";
+    public static final String PAYMENT_TOPIC = "payment-events";
 
     @Bean
-    public NewTopic rideEventsTopic() {
-        return TopicBuilder.name(RIDE_TOPIC)
+    public NewTopic bookingEventsTopic() {
+        return TopicBuilder.name(BOOKING_TOPIC)
                 .partitions(3)
                 .replicas(1)
                 .build();

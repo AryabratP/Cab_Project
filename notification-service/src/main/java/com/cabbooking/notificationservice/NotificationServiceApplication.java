@@ -7,8 +7,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.kafka.annotation.KafkaListener;
+import com.cabbooking.notificationservice.service.NotificationBroadcastService;
+
+import java.util.HashMap;
 import java.util.Map;
 
 @SpringBootApplication
@@ -22,40 +23,29 @@ public class NotificationServiceApplication {
     }
 
     @Autowired
-    private SimpMessagingTemplate messagingTemplate;
+    private NotificationBroadcastService broadcastService;
 
     // Health Check & Manual Test
     @GetMapping("/test-notification")
-    public String test(@RequestParam(defaultValue = "Sample Kafka Message") String message) {
+    public String test(@RequestParam(defaultValue = "Sample Test Message") String message) {
         System.out.println("🔔 Manual test triggered: " + message);
-        broadcast("MANUAL_TEST", Map.of("content", message));
-        return "Notification sent successfully!";
+        
+        Map<String, Object> testData = new HashMap<>();
+        testData.put("content", message);
+        testData.put("userId", 1L);
+        
+        broadcastService.broadcastNotification(
+            "test.notification",
+            message,
+            1L,
+            testData
+        );
+        
+        return "Notification sent successfully to /topic/notifications!";
     }
 
     @GetMapping("/hello")
     public String hello() {
-        return "Notification Service is ACTIVE";
-    }
-
-    // Kafka Listeners
-    @KafkaListener(topics = "ride-events", groupId = "${spring.kafka.consumer.group-id}")
-    public void consumeRide(Map<String, Object> message) {
-        System.out.println("📥 Kafka Ride Event: " + message);
-        broadcast("Ride Update", message);
-    }
-
-    @KafkaListener(topics = "payment-events", groupId = "${spring.kafka.consumer.group-id}")
-    public void consumePayment(Map<String, Object> message) {
-        System.out.println("📥 Kafka Payment Event: " + message);
-        broadcast("Payment Update", message);
-    }
-
-    private void broadcast(String title, Object data) {
-        Map<String, Object> payload = Map.of(
-            "title", title,
-            "data", data,
-            "timestamp", System.currentTimeMillis()
-        );
-        messagingTemplate.convertAndSend("/topic/system-notifications", payload);
+        return "Notification Service is ACTIVE ✅";
     }
 }
